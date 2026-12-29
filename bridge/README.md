@@ -8,32 +8,60 @@ Claude Code, Hermes, a script  →  the bridge (127.0.0.1:8798)  →  Nanobrowse
 
 An extension cannot listen on a port, so the bridge does: a small Node program with no packages to install. It needs Node 24 or later. Only programs on this computer that have its token can use it, and websites are refused.
 
-## Set it up
+## Set it up with Claude Code on a new computer
 
-1. In Nanobrowser, choose your model in **Settings → Providers** and make it the default. Try one task in the side panel.
-2. Copy the bridge to a folder of its own, `.task-bridge` in your home folder:
+The browser, Nanobrowser, the bridge and Claude Code all run on the same computer. The commands work as written in PowerShell on Windows and in a terminal on macOS and Linux.
+
+**You need** [Git](https://git-scm.com/downloads), [Node.js](https://nodejs.org/) 24 LTS or later, Chrome or Edge, [Claude Code](https://code.claude.com/docs/en/setup), and a model: a local one in LM Studio or Ollama, or a cloud provider's key.
+
+1. **Get the code and build it:**
+
+   ```
+   git clone https://github.com/arayyrafay/nanobrowser-mcp.git
+   cd nanobrowser-mcp
+   npx pnpm@10.34.7 install
+   npx pnpm@10.34.7 build
+   ```
+
+   If PowerShell says that running scripts is disabled, write `npx.cmd` instead of `npx`.
+
+2. **Load it in the browser:** open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose the `dist` folder that the build made. Keep the folder: the browser loads the extension from it each time.
+
+3. **Choose the model:** in Nanobrowser's **Settings → Providers**, add your model and make it the default. **Test models** tells whether it can be used. Try one task in the side panel before you go on.
+
+4. **Install the bridge and start it**, still in the `nanobrowser-mcp` folder. It shows a token:
 
    ```
    node bridge/index.mjs --install
+   node "$HOME/.task-bridge/index.mjs"
    ```
 
-3. Start it. It shows the token. (On Windows, write the full path instead of `~`, here and below, such as `C:\Users\you\.task-bridge\index.mjs`.)
+5. **Connect the two:** in **Settings → API**, turn on **Accept tasks**, paste the token and save it. The page says **Connected**. Now stop the bridge with Ctrl+C: Claude Code starts it by itself.
+
+6. **Add it to Claude Code**, for all your projects:
 
    ```
-   node ~/.task-bridge/index.mjs
+   claude mcp add tasks --scope user -- node "$HOME/.task-bridge/index.mjs" --stdio
    ```
 
-4. In **Settings → API**, turn on **Accept tasks** and paste the token. The page says **Connected** while the bridge runs.
+7. **Check it:** `claude mcp list` shows `tasks` as connected. Start a new Claude Code session with the browser open and ask, for example: _Use the tasks tool to find the latest Node.js LTS version._
 
-An agent that uses the bridge over stdio starts it by itself, so you can stop the one you started in step 3. Keep it running for the HTTP API. Several agents can use the bridge at the same time, and your browser must be open.
+Each computer has its own token. To update, run `git pull`, then steps 1 (without the clone) and 4 (only `--install`) again, and click the reload icon on the Nanobrowser card in the extensions page.
 
-## Connect an agent
+### If it does not work
 
-**Claude Code**, for all your projects:
+| What you see | What to do |
+| --- | --- |
+| Settings → API says it is waiting for the bridge | Nothing runs the bridge: start a Claude Code session, or run the second command of step 4 |
+| It says that the token was not accepted | Run the second command of step 4 again and paste the token it shows |
+| Claude Code says that the service is not available | Open the browser, and check that Settings → API says **Connected** |
+| Claude Code says that the service is not set up yet | No default model is set: see step 3 |
+| A task stays at `waiting_for_owner` | Nanobrowser asks you for permission: open its side panel on the task's tab |
+| `claude mcp list` shows that `tasks` failed | Remove it with `claude mcp remove tasks --scope user` and add it again with the full path to Node instead of `node`, such as `"C:\Program Files\nodejs\node.exe"` |
 
-```
-claude mcp add tasks --scope user -- node ~/.task-bridge/index.mjs --stdio
-```
+## Connect another agent
+
+Do steps 1 to 5 above, then add the bridge to the agent. Several agents can use it at the same time. For the HTTP API, keep the bridge of step 4 running.
 
 **Hermes**, in its `config.yaml` (`~/.hermes/config.yaml`), then `/reload mcp`:
 

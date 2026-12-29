@@ -19,7 +19,7 @@
 ## 🌐 Nanobrowser
 
 > [!NOTE]
-> This is a modified copy of [nanobrowser/nanobrowser](https://github.com/nanobrowser/nanobrowser), not the official version. It adds [the bridge](bridge/README.md), through which other programs on your computer give Nanobrowser tasks over MCP or HTTP. The Chrome Web Store version does not have it: [build it from source](#-build-from-source). The files changed from the original are in the commits after `09ffdf4`.
+> This is a modified copy of [nanobrowser/nanobrowser](https://github.com/nanobrowser/nanobrowser), not the official version. It adds [the bridge](bridge/README.md), through which other programs on your computer give Nanobrowser tasks over MCP or HTTP. The Chrome Web Store version does not have it, so build this one from source: the [setup guide](bridge/README.md#set-it-up-with-claude-code-on-a-new-computer) goes from a new computer to a working connection with Claude Code. The files changed from the original are in the commits after `09ffdf4`.
 
 Nanobrowser is an open-source AI agent that works in your own browser. Tell it a task in the side panel; it reads the pages, clicks, types and moves between tabs to get it done, and it asks you before it submits, sends, deletes or uploads anything.
 
@@ -112,8 +112,8 @@ You can also set a site to **Allow** (go ahead in both modes), **Ask** (ask in b
 2. **Clone and build:**
 
    ```bash
-   git clone https://github.com/nanobrowser/nanobrowser.git
-   cd nanobrowser
+   git clone https://github.com/arayyrafay/nanobrowser-mcp.git
+   cd nanobrowser-mcp
    corepack enable # skip if pnpm 10 is already installed
    pnpm install
    pnpm build      # builds the extension into dist/
