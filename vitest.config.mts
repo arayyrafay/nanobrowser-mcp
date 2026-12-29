@@ -8,6 +8,6 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['src/**/__tests__/**/*.test.{ts,tsx}'],
+    include: ['src/**/__tests__/**/*.test.{ts,tsx}', 'bridge/__tests__/*.test.mjs'],
   },
 });

@@ -35,6 +35,10 @@ To work, Nanobrowser sends data directly from your browser to the AI providers y
 
 How these providers handle your data is governed by their own privacy policies. If you use a local model, the data stays on your computer.
 
+## Tasks from other programs
+
+This is off unless you turn it on in Settings → API. Then programs on your computer that have the token of your local bridge can give Nanobrowser tasks. Such a program receives the results of its own tasks and the questions the agent asks about them; it cannot read your other conversations. Nanobrowser connects only to the bridge on your own computer (127.0.0.1). What the program does with a result is up to that program.
+
 ## API keys
 
 - You provide your own API keys.
@@ -59,4 +63,4 @@ We may update this policy. Changes are published in the GitHub repository.
 
 Questions or concerns? Contact us at cws@felight.xyz.
 
-Last updated: October 13, 2026
+Last updated: December 29, 2026

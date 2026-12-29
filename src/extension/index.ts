@@ -1,5 +1,6 @@
 // The product's wiring in the service worker. Listener registration stays synchronous at worker start.
 import './panel';
+import { BridgeClient } from './bridge';
 import { addFirstShortcuts } from './first-run';
 import { listenForPanels } from './panel-port';
 import { RunManager } from './run-manager';
@@ -45,6 +46,10 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, reply) => {
   return true;
 });
 chrome.alarms?.onAlarm.addListener(() => undefined);
+// Tasks from other programs, once the user turns them on. The listener wakes the worker when the browser starts, so the
+// connection opens without the panel.
+chrome.runtime.onStartup.addListener(() => undefined);
+void new BridgeClient(runManager).start().catch(error => console.error('[bridge] start failed', error));
 void runManager.restore().catch(error => console.error('[runs] restore failed', error));
 // An update from the old Nanobrowser: its data is moved on the first start that finds it, whenever that comes.
 void upgradeFromOldVersion().catch(error => console.error('[upgrade] move failed', error));

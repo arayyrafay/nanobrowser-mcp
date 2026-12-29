@@ -8,6 +8,7 @@ import type { MessageKey } from '@src/ui/i18n';
 import { GeneralSection } from './GeneralSection';
 import { ProvidersSection } from './ProvidersSection';
 import { PermissionsSection } from './PermissionsSection';
+import { ApiSection } from './ApiSection';
 import { ShortcutsSection } from './ShortcutsSection';
 import { MemorySection } from './MemorySection';
 import { DataSection } from './DataSection';
@@ -21,6 +22,7 @@ const SECTIONS: Array<{ id: string; label: MessageKey; render: () => JSX.Element
   { id: 'permissions', label: 'settings.nav.permissions', render: () => <PermissionsSection /> },
   { id: 'shortcuts', label: 'settings.nav.shortcuts', render: () => <ShortcutsSection /> },
   { id: 'memory', label: 'settings.nav.memory', render: () => <MemorySection /> },
+  { id: 'api', label: 'settings.nav.api', render: () => <ApiSection /> },
   { id: 'data', label: 'settings.nav.data', render: () => <DataSection /> },
   { id: 'about', label: 'settings.nav.about', render: () => <AboutSection /> },
 ];

@@ -56,6 +56,7 @@ import { checkSave } from '@src/agent/save-file';
 import { conversationMarkdown, exportName } from '@src/agent/export';
 import { isBlockedSite, quote } from '@src/browser-control';
 import { clearShortcuts, isStartUrl } from '@src/store/shortcuts';
+import { BRIDGE_ID_KEY, BRIDGE_KEY } from '@src/store/bridge';
 import { OLD_KEYS, UPGRADE_KEY, deleteOldChats } from '@src/store/legacy';
 import { upgradeFromOldVersion } from './upgrade';
 import { WHATS_NEW_KEY } from '@src/store/whats-new';
@@ -741,6 +742,8 @@ export class RunManager {
         'nb.providers',
         'nb.keys',
         'nb.siteRules',
+        BRIDGE_KEY,
+        BRIDGE_ID_KEY,
         UPGRADE_KEY,
         WHATS_NEW_KEY,
         RATING_KEY,

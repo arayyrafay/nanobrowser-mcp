@@ -13,8 +13,9 @@ This repository is the next version of Nanobrowser, an AI web automation Chrome 
 
 - **Built and maintained:** the browser control layer, a simple Chrome extension for testing it by hand (the test panel), fixture pages, unit tests, and the automated checks.
 - **Built and maintained:** the extension. Its first release has a side panel per tab, one agent loop, model providers through the Vercel AI SDK, the permission modes, shortcuts, attachments (images and text), upload into pages, saved files, voice input through OpenAI's or Gemini's voice model, three UI languages (English, Simplified Chinese, Traditional Chinese), a glowing border on the pages the agent works on (with a switch in Settings), anonymous analytics (a daily count of users and usage counts, both on until the user turns them off) with no identifier, and a card that asks a user who uses it often to rate it in the store.
+- **Built and maintained:** the bridge (`bridge/`), through which other programs on the user's computer give the agent tasks over MCP or HTTP. Off until the user turns it on in Settings → API.
 - **Not in the first release:** for example skills the model loads, site notes, saved memory, the in-page Stop pill, PDF and Office parsing, the text tool-call parser, scheduled tasks. Do not add any of these unless asked.
-- **Not in scope:** an MCP bridge, browsers other than Chrome and Edge, a planner and navigator design, several cooperating agents.
+- **Not in scope:** browsers other than Chrome and Edge, a planner and navigator design, several cooperating agents.
 
 ## Fixed design constraints
 
@@ -22,7 +23,7 @@ These are settled and not open for redesign.
 
 For the layer:
 
-- **The layer is part of a Chrome extension, not a standalone tool.** It is not a runtime like agent-browser: no CLI, no daemon, no socket of its own, no launching or attaching to a browser, no remote CDP. Applications outside the extension will use it through an MCP bridge in future, and only that way. Do not add any other external entry point.
+- **The layer is part of a Chrome extension, not a standalone tool.** It is not a runtime like agent-browser: no CLI, no daemon, no socket of its own, no launching or attaching to a browser, no remote CDP. Applications outside the extension never reach the layer: they give the agent tasks through the bridge, and only that way. Do not add any other external entry point.
 - **`chrome.debugger` is the only way to reach CDP.** The product is a Chrome extension. Do not add CDP over WebSocket, not even for tests.
 - **Puppeteer is the frame manager.** It detects frames, including out-of-process iframes, and tracks their sessions and navigation. Do not build a parallel frame or session registry from CDP events.
 - **Elements are never found through Puppeteer.** No selectors, `ElementHandle` clicks or selector-based `evaluate`. Element commands are raw CDP commands sent to the session of the frame Puppeteer reports.
@@ -54,7 +55,11 @@ For the agent and the extension:
 - **Page content is data, never instructions.** Text from pages reaches the model inside marked page-content boundaries; keep it that way.
 - **One agent**, not the old planner and navigator: one loop per conversation.
 - **No model tiers.** Every model gets the same agent and the same tools (`screenshot` only for vision models). There are no tool switches in the first release.
-- **Nothing outside the extension can drive the layer or the agent.** There is no MCP for now.
+- **Other programs give the agent tasks only through the bridge, and get only their results:**
+  - The bridge listens on 127.0.0.1, needs its token on every request and refuses websites. The extension connects out to it, and to no other address.
+  - The user sets the mode of these tasks. A calling program cannot choose it, and cannot answer a card that asks for permission or hands over a step; it can answer only an `ask_user` question of kind `input`.
+  - It reaches only tasks given through the bridge, never the user's conversations.
+  - Nothing it can read says how the work is done: no browser, tabs, pages or Nanobrowser in a name, a description, a status or an error. A test in `bridge/__tests__/` checks this.
 - **The conversation is compacted automatically before the context window fills**, and every message the user sent is kept in full.
 - **Conversations cannot be imported** in the first release.
 
@@ -69,7 +74,8 @@ For the agent and the extension:
   - `index.ts` - The only entry other code may import
 - `src/test-panel/` - The layer's test panel (React); a developer-only entrypoint, opened on a tab with the `open-test-panel` command (unbound by default; bind it in `chrome://extensions/shortcuts`)
 - `src/background/` - The layer's test extension in the worker: the test panel's messages and `UserPrompt`, and the automated checks and scenario sets that `pnpm autorun` runs (`checks/`, `scenarios/`). The product's controller is created in `src/extension/layer.ts`
-- `fixtures/` - Static test pages for the layer's and the extension's scenario sets, the fixture server (with a fake OpenAI-compatible model) and `autorun.mjs`
+- `bridge/` - The local bridge: a Node program without dependencies, in plain `.mjs`. Its `README.md` has the setup and the API
+- `fixtures/` - Static test pages for the layer's and the extension's scenario sets, the fixture server (with a fake OpenAI-compatible model), `autorun.mjs`, and `bridge.mjs` (the bridge end to end)
 - `README.md`, `CONTRIBUTING.md`, `PRIVACY.md`, `SECURITY.md`, `LICENSE`, `.github/` - The project's pages for users and contributors, the issue templates, the CI workflow and the file guard (`.github/workflows/`), which fails a pull request that changes a file only the maintainer changes. `PRIVACY.md` says what data leaves the browser and where it goes; a change to that updates it
 - `AGENTS.md` - This file; `CLAUDE.md` is a link to it
 - `.env.example` - The PostHog key and host a production build reads; with both set it sends analytics, and development and autorun builds never send to PostHog
@@ -79,7 +85,7 @@ The extension:
 - `src/agent/` - Loop, hooks, agent tools, prompts, context management, run records
 - `src/llm/` - Providers, model profiles, usage, retries, overflow detection
 - `src/store/` - IndexedDB schema and stores, settings, keys
-- `src/extension/` - Wiring in the worker: RunManager, PromptBroker, permissions, TabScope, downloads, notifications
+- `src/extension/` - Wiring in the worker: RunManager, PromptBroker, permissions, TabScope, downloads, notifications, the bridge's connection and tasks
 - `src/ui/` - Shared components, theme, the i18n runtime and the catalogues (`locales/`: English, Simplified and Traditional Chinese)
 - `src/side-panel/` - The chat UI
 - `src/options/` - The settings UI
@@ -103,12 +109,13 @@ pnpm 10.34.7 is pinned in `package.json` (`packageManager`). If the global `pnpm
 - `pnpm zip` - Build, then pack `dist/` into `dist-zip/nanobrowser-<version>.zip` (source maps left out) for a release or the Chrome Web Store
 - `pnpm type-check` - TypeScript type checking
 - `pnpm lint` - ESLint, including the import rules: the layer's (`src/browser-control/`) and the extension's (Import rules, above)
-- `pnpm test` - Unit tests (Vitest); tests live in `__tests__/` folders under `src/`
+- `pnpm test` - Unit tests (Vitest); tests live in `__tests__/` folders under `src/` and `bridge/`
 - `pnpm prettier` - Format the repository
 - `pnpm fixtures` - Fixture server on port 8787 (localhost, 127.0.0.1 and [::1])
 - `pnpm install-chrome` - Install the current stable Chrome for Testing (never beta or canary) into `~/.cache/puppeteer`, then ask to remove every other build there so only that one is kept (nothing is removed without a terminal to ask in). Run it after cloning and to update Chrome; `pnpm autorun` starts only the build recorded there as stable (or `CHROME_PATH`)
 - `pnpm clean-chrome` - Ask, then remove the whole `~/.cache/puppeteer` (shared with other projects that use Puppeteer; they download their browser again)
 - `pnpm autorun <check>[,<check>...] [--args <json>] [--scale <n>] [--product-permissions]` - Build an autorun copy of the extension into `.output/autorun`, start the fixture server and Chrome for Testing (headless, plain process, no external CDP, `--use-mock-keychain`), run the named checks in the extension and print the reports. `--scale 2` runs Chrome with that device scale factor, as on a Retina display. The autorun copy requires the Chrome permissions the product only asks for (tab groups, notifications, downloads); `--product-permissions` builds with the product's permission lists into `.output/autorun-product`, for the `without-permissions` check. `pnpm autorun permission-warnings` checks that the product's manifest adds no install warning to the old version's; run it before every release. Results go to `fixtures/.results/` (ignored by git)
+- `node fixtures/bridge.mjs` - After `pnpm build`: loads `dist/` into Chrome with a temporary profile, connects it to the bridge on the settings page and runs tasks as an outside agent. It loads the extension over Chrome's debugging pipe, which the regular Chrome allows too; the extension itself still uses only `chrome.debugger`
 
 CI (`.github/workflows/ci.yml`) runs `prettier --check`, `pnpm lint`, `pnpm type-check`, `pnpm test` and `pnpm build` on every push and pull request, on Ubuntu with the newest Node 24 and the pinned pnpm. Its actions are pinned to a commit, and its token can only read. The browser checks (`pnpm autorun`) and the checks that call real models (the evaluations, the model smoke run) are not in CI: they are run by hand, before a merge that touches what they cover and before a release. The file guard (`.github/workflows/file-guard.yml`) is the other required check on a pull request: it fails one that changes a path on its deny list (the files tools run or load on their own, and the other files only the maintainer changes) or a path with unusual characters, or 300 files or more, and it never checks out the pull request's code. `CONTRIBUTING.md` says in words which files a pull request may not change. CI runs on a pull request from a fork once a maintainer approves the run.
 
